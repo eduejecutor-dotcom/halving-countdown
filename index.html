@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitcoin Halving Countdown</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #000;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  canvas#bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: min(420px, 94vw);
+    background: rgba(10,10,10,0.95);
+    border: 0.5px solid #222;
+    border-radius: 16px;
+    padding: 2rem 1.5rem 1.5rem;
+    text-align: center;
+  }
+
+  .btc-circle {
+    width: 48px; height: 48px;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    background: #F7931A;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: #fff;
+  }
+
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 4px;
+  }
+
+  .heading {
+    font-size: 15px;
+    font-weight: 500;
+    color: #fff;
+    margin-bottom: 0.25rem;
+  }
+
+  .reward {
+    font-size: 12px;
+    color: #444;
+    margin-bottom: 1.5rem;
+  }
+
+  .reward span { color: #F7931A; }
+
+  .timer {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+
+  .unit {
+    background: #111;
+    border: 0.5px solid #1e1e1e;
+    border-radius: 10px;
+    padding: 0.85rem 0.5rem 0.65rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .unit::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(247,147,26,0.35), transparent);
+  }
+
+  .unit-num {
+    display: block;
+    font-size: 2rem;
+    font-weight: 500;
+    color: #F7931A;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .unit-label {
+    display: block;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #333;
+    margin-top: 5px;
+  }
+
+  .divider {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .div-line { flex: 1; height: 0.5px; background: #1a1a1a; }
+  .div-text { font-size: 9px; color: #2e2e2e; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+
+  .stat {
+    background: #0d0d0d;
+    border: 0.5px solid #1a1a1a;
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #383838;
+    margin-bottom: 2px;
+  }
+
+  .stat-val {
+    font-size: 13px;
+    font-weight: 500;
+    color: #aaa;
+  }
+
+  .stat-val.gold { color: #F7931A; }
+
+  .live-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    background: #22c55e;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    position: relative; top: -1px;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.15; }
+  }
+
+  .progress-wrap { margin-bottom: 1.25rem; }
+
+  .prog-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #2e2e2e;
+    margin-bottom: 5px;
+    letter-spacing: 0.05em;
+  }
+
+  .prog-meta .pct { color: #F7931A; }
+
+  .bar {
+    height: 5px;
+    background: #111;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6b3a00, #F7931A);
+    border-radius: 99px;
+    transition: width 1s linear;
+  }
+
+  .prog-meta-bot {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #222;
+    margin-top: 5px;
+    letter-spacing: 0.05em;
+  }
+
+  .footer {
+    font-size: 10px;
+    color: #222;
+    letter-spacing: 0.06em;
+  }
+
+  .src {
+    font-size: 9px;
+    color: #1e1e1e;
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  .src.live { color: #14532d; }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="card">
+  <div class="btc-circle">₿</div>
+  <p class="eyebrow">próximo halving de bitcoin</p>
+  <p class="heading">Halving #5</p>
+  <p class="reward">Recompensa: <span>3.125 → 1.5625 BTC</span></p>
+
+  <div class="timer">
+    <div class="unit"><span class="unit-num" id="d">---</span><span class="unit-label">Días</span></div>
+    <div class="unit"><span class="unit-num" id="h">--</span><span class="unit-label">Horas</span></div>
+    <div class="unit"><span class="unit-num" id="m">--</span><span class="unit-label">Min</span></div>
+    <div class="unit"><span class="unit-num" id="s">--</span><span class="unit-label">Seg</span></div>
+  </div>
+
+  <div class="divider">
+    <div class="div-line"></div>
+    <div class="div-text">datos en vivo</div>
+    <div class="div-line"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Bloque objetivo</div>
+      <div class="stat-val gold">#1,050,000</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Fecha estimada</div>
+      <div class="stat-val" id="est-date">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Bloque actual</div>
+      <div class="stat-val gold"><span class="live-dot"></span><span id="block-num">—</span></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Bloques restantes</div>
+      <div class="stat-val gold" id="blocks-left">—</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="prog-meta">
+      <span>Último halving · Abr 2024</span>
+      <span class="pct" id="pct-label">0%</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+    <div class="prog-meta-bot">
+      <span></span>
+      <span>Próximo halving ≈ 2028</span>
+    </div>
+  </div>
+
+  <p class="footer">⛏ Bloque cada ~10 min · 210,000 bloques por ciclo</p>
+  <p class="src" id="src">Cargando bloque en vivo...</p>
+</div>
+
+<script>
+  const cv = document.getElementById('bg');
+  const cx = cv.getContext('2d');
+  let stars = [];
+  function resize() {
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+    stars = Array.from({length: 100}, () => ({
+      x: Math.random() * cv.width,
+      y: Math.random() * cv.height,
+      r: Math.random() * 1.1 + 0.2,
+      a: Math.random() * 0.5 + 0.08,
+      sp: Math.random() * 0.004 + 0.001,
+      t: Math.random() * Math.PI * 2
+    }));
+  }
+  function drawStars() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    const now = Date.now() / 1000;
+    stars.forEach(s => {
+      const alpha = s.a * (0.55 + 0.45 * Math.sin(now * s.sp * 10 + s.t));
+      cx.beginPath();
+      cx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      cx.fillStyle = `rgba(255,255,255,${alpha})`;
+      cx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+  window.addEventListener('resize', resize);
+  resize(); drawStars();
+
+  const TARGET_BLOCK = 1050000;
+  const LAST_HALVING_BLOCK = 840000;
+  const CYCLE_BLOCKS = 210000;
+  const MS_PER_BLOCK = 10 * 60 * 1000;
+  const LAST_HALVING_DATE = new Date('2024-04-20T00:00:00Z');
+
+  let targetTime = null;
+
+  function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+
+  function tick() {
+    if (!targetTime) return;
+    const diff = targetTime - Date.now();
+    if (diff <= 0) {
+      ['d','h','m','s'].forEach(id => document.getElementById(id).textContent = '00');
+      return;
+    }
+    document.getElementById('d').textContent = Math.floor(diff / 86400000);
+    document.getElementById('h').textContent = pad((diff % 86400000) / 3600000);
+    document.getElementById('m').textContent = pad((diff % 3600000) / 60000);
+    document.getElementById('s').textContent = pad((diff % 60000) / 1000);
+  }
+
+  function applyBlock(block, label) {
+    const blocksLeft = TARGET_BLOCK - block;
+    targetTime = Date.now() + blocksLeft * MS_PER_BLOCK;
+    const estDate = new Date(targetTime);
+    document.getElementById('est-date').textContent =
+      estDate.toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
+    document.getElementById('block-num').textContent = '#' + block.toLocaleString('es-CL');
+    document.getElementById('blocks-left').textContent = blocksLeft.toLocaleString('es-CL');
+    const pct = Math.min(100, ((block - LAST_HALVING_BLOCK) / CYCLE_BLOCKS * 100));
+    document.getElementById('bar').style.width = pct.toFixed(2) + '%';
+    document.getElementById('pct-label').textContent = pct.toFixed(1) + '%';
+    const src = document.getElementById('src');
+    src.textContent = label;
+    src.className = label.startsWith('●') ? 'src live' : 'src';
+  }
+
+  async function fetchBlock() {
+    try {
+      const r = await fetch('https://blockchain.info/q/getblockcount', { cache: 'no-store' });
+      if (!r.ok) throw new Error();
+      const b = parseInt(await r.text());
+      if (isNaN(b)) throw new Error();
+      applyBlock(b, '● Bloque en vivo · blockchain.info');
+      return;
+    } catch {}
+    try {
+      const r = await fetch('https://mempool.space/api/blocks/tip/height', { cache: 'no-store' });
+      if (!r.ok) throw new Error();
+      const b = parseInt(await r.text());
+      if (isNaN(b)) throw new Error();
+      applyBlock(b, '● Bloque en vivo · mempool.space');
+      return;
+    } catch {}
+    const est = LAST_HALVING_BLOCK + Math.floor((Date.now() - LAST_HALVING_DATE) / MS_PER_BLOCK);
+    applyBlock(est, 'Bloque estimado · sin conexión API');
+  }
+
+  fetchBlock();
+  setInterval(fetchBlock, 5 * 60 * 1000);
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
