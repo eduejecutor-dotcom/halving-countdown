@@ -6,367 +6,660 @@
 <title>Bitcoin Halving Countdown</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    background: #000;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  }
-
-  canvas#bg {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-  }
+  body { background: #050505; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow: hidden; }
+  canvas#bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  #garland-top { position: fixed; top: 0; left: 0; width: 100%; z-index: 2; pointer-events: none; }
+  #deco-left { position: fixed; left: 0; top: 0; height: 100%; z-index: 2; pointer-events: none; }
+  #deco-right { position: fixed; right: 0; top: 0; height: 100%; z-index: 2; pointer-events: none; }
 
   .card {
-    position: relative;
-    z-index: 1;
-    width: min(420px, 94vw);
+    position: relative; z-index: 3;
+    width: min(420px, 70vw);
     background: rgba(10,10,10,0.95);
     border: 0.5px solid #222;
     border-radius: 16px;
     padding: 2rem 1.5rem 1.5rem;
     text-align: center;
+    margin-top: 50px;
+    transition: border-color 0.5s;
+  }
+  .card::before {
+    content: ''; position: absolute;
+    top: -1px; left: 50%; transform: translateX(-50%);
+    width: 70%; height: 2px;
+    background: var(--accent-gradient, linear-gradient(90deg, transparent, #F7931A, transparent));
+    transition: background 0.5s;
   }
 
-  .btc-circle {
-    width: 48px; height: 48px;
-    margin: 0 auto 1rem;
-    border-radius: 50%;
-    background: #F7931A;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 700; color: #fff;
-  }
+  .theme-badge { display: none; margin-bottom: 0.5rem; }
+  .theme-badge.active { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 14px; border-radius: 99px; border: 1px solid; }
+  .flags-row { display: none; justify-content: center; gap: 4px; margin-bottom: 0.5rem; font-size: 20px; }
+  .flags-row.active { display: flex; animation: wave 3s ease-in-out infinite; }
+  @keyframes wave { 0%,100%{transform:rotate(-2deg)} 50%{transform:rotate(2deg)} }
+  .special-msg { display: none; font-size: 12px; background: rgba(180,120,0,0.08); border: 0.5px solid rgba(180,120,0,0.2); border-radius: 8px; padding: 7px 12px; margin-bottom: 1rem; line-height: 1.5; }
+  .special-msg.active { display: block; }
 
-  .eyebrow {
-    font-size: 10px;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: #555;
-    margin-bottom: 4px;
-  }
+  .btc-circle { width: 52px; height: 52px; margin: 0 auto 0.5rem; border-radius: 50%; background: #F7931A; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; animation: pulse 2.5s ease-in-out infinite; transition: background 0.5s, box-shadow 0.5s; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 20px var(--glow,rgba(247,147,26,0.4))} 50%{box-shadow:0 0 40px var(--glow,rgba(247,147,26,0.7))} }
 
-  .heading {
-    font-size: 15px;
-    font-weight: 500;
-    color: #fff;
-    margin-bottom: 0.25rem;
-  }
+  .eyebrow { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: #555; margin-bottom: 3px; }
+  .heading { font-size: 15px; font-weight: 500; color: #fff; margin-bottom: 0.2rem; }
+  .reward { font-size: 12px; color: #444; margin-bottom: 0.75rem; }
+  .reward span { color: var(--accent, #F7931A); transition: color 0.5s; }
 
-  .reward {
-    font-size: 12px;
-    color: #444;
-    margin-bottom: 1.5rem;
-  }
+  .timer { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin-bottom: 1.1rem; }
+  .unit { background: #0d0d0d; border: 0.5px solid #1e1e1e; border-radius: 10px; padding: 0.8rem 0.4rem 0.6rem; position: relative; overflow: hidden; }
+  .unit::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--bar-gradient, linear-gradient(90deg, transparent, rgba(247,147,26,0.5), transparent)); transition: background 0.5s; }
+  .unit-num { display: block; font-size: 1.9rem; font-weight: 500; color: var(--accent, #F7931A); line-height: 1; font-variant-numeric: tabular-nums; transition: color 0.5s; }
+  .unit-label { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: #333; margin-top: 4px; }
 
-  .reward span { color: #F7931A; }
-
-  .timer {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-bottom: 1.25rem;
-  }
-
-  .unit {
-    background: #111;
-    border: 0.5px solid #1e1e1e;
-    border-radius: 10px;
-    padding: 0.85rem 0.5rem 0.65rem;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .unit::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    height: 1.5px;
-    background: linear-gradient(90deg, transparent, rgba(247,147,26,0.35), transparent);
-  }
-
-  .unit-num {
-    display: block;
-    font-size: 2rem;
-    font-weight: 500;
-    color: #F7931A;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-
-  .unit-label {
-    display: block;
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #333;
-    margin-top: 5px;
-  }
-
-  .divider {
-    display: flex; align-items: center; gap: 8px;
-    margin-bottom: 1rem;
-  }
+  .divider { display: flex; align-items: center; gap: 8px; margin-bottom: 0.9rem; }
   .div-line { flex: 1; height: 0.5px; background: #1a1a1a; }
   .div-text { font-size: 9px; color: #2e2e2e; text-transform: uppercase; letter-spacing: 0.1em; }
 
-  .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 1.25rem;
-  }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 1.1rem; }
+  .stat { background: #0a0a0a; border: 0.5px solid #1a1a1a; border-radius: 8px; padding: 0.55rem 0.7rem; text-align: left; }
+  .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #383838; margin-bottom: 2px; }
+  .stat-val { font-size: 13px; font-weight: 500; color: #aaa; }
+  .stat-val.accent { color: var(--accent, #F7931A); transition: color 0.5s; }
+  .stat-val.accent2 { color: var(--accent2, #F7931A); transition: color 0.5s; }
 
-  .stat {
-    background: #0d0d0d;
-    border: 0.5px solid #1a1a1a;
-    border-radius: 8px;
-    padding: 0.6rem 0.75rem;
-    text-align: left;
-  }
+  .live-dot { display: inline-block; width: 5px; height: 5px; background: #22c55e; border-radius: 50%; margin-right: 4px; vertical-align: middle; position: relative; top: -1px; animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.15} }
 
-  .stat-label {
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: #383838;
-    margin-bottom: 2px;
-  }
+  .progress-wrap { margin-bottom: 1.1rem; }
+  .prog-meta { display: flex; justify-content: space-between; font-size: 10px; color: #2e2e2e; margin-bottom: 5px; }
+  .bar { height: 5px; background: #111; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--bar-fill, linear-gradient(90deg,#7a4500,#F7931A)); border-radius: 99px; transition: width 1s linear, background 0.5s; }
+  .prog-meta-bot { display: flex; justify-content: space-between; font-size: 10px; color: #222; margin-top: 5px; }
 
-  .stat-val {
-    font-size: 13px;
-    font-weight: 500;
-    color: #aaa;
-  }
-
-  .stat-val.gold { color: #F7931A; }
-
-  .live-dot {
-    display: inline-block;
-    width: 5px; height: 5px;
-    background: #22c55e;
-    border-radius: 50%;
-    margin-right: 4px;
-    vertical-align: middle;
-    position: relative; top: -1px;
-    animation: blink 2s ease-in-out infinite;
-  }
-
-  @keyframes blink {
-    0%,100% { opacity: 1; }
-    50% { opacity: 0.15; }
-  }
-
-  .progress-wrap { margin-bottom: 1.25rem; }
-
-  .prog-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    color: #2e2e2e;
-    margin-bottom: 5px;
-    letter-spacing: 0.05em;
-  }
-
-  .prog-meta .pct { color: #F7931A; }
-
-  .bar {
-    height: 5px;
-    background: #111;
-    border-radius: 99px;
-    overflow: hidden;
-  }
-
-  .bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #6b3a00, #F7931A);
-    border-radius: 99px;
-    transition: width 1s linear;
-  }
-
-  .prog-meta-bot {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    color: #222;
-    margin-top: 5px;
-    letter-spacing: 0.05em;
-  }
-
-  .footer {
-    font-size: 10px;
-    color: #222;
-    letter-spacing: 0.06em;
-  }
-
-  .src {
-    font-size: 9px;
-    color: #1e1e1e;
-    margin-top: 6px;
-    letter-spacing: 0.05em;
-  }
-
-  .src.live { color: #14532d; }
+  .footer { font-size: 10px; color: #252525; }
+  .src { font-size: 9px; color: #14532d; margin-top: 5px; }
 </style>
 </head>
 <body>
 
 <canvas id="bg"></canvas>
+<svg id="garland-top" height="65"></svg>
+<svg id="deco-left" width="90"></svg>
+<svg id="deco-right" width="90"></svg>
 
-<div class="card">
-  <div class="btc-circle">₿</div>
+<div class="card" id="card">
+  <div class="flags-row" id="flags-row"></div>
+  <div class="theme-badge" id="theme-badge"></div>
+  <div class="btc-circle" id="btc-circle">₿</div>
   <p class="eyebrow">próximo halving de bitcoin</p>
   <p class="heading">Halving #5</p>
   <p class="reward">Recompensa: <span>3.125 → 1.5625 BTC</span></p>
-
+  <div class="special-msg" id="special-msg"></div>
   <div class="timer">
     <div class="unit"><span class="unit-num" id="d">---</span><span class="unit-label">Días</span></div>
     <div class="unit"><span class="unit-num" id="h">--</span><span class="unit-label">Horas</span></div>
     <div class="unit"><span class="unit-num" id="m">--</span><span class="unit-label">Min</span></div>
     <div class="unit"><span class="unit-num" id="s">--</span><span class="unit-label">Seg</span></div>
   </div>
-
-  <div class="divider">
-    <div class="div-line"></div>
-    <div class="div-text">datos en vivo</div>
-    <div class="div-line"></div>
-  </div>
-
+  <div class="divider"><div class="div-line"></div><div class="div-text">datos en vivo</div><div class="div-line"></div></div>
   <div class="stats">
-    <div class="stat">
-      <div class="stat-label">Bloque objetivo</div>
-      <div class="stat-val gold">#1,050,000</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Fecha estimada</div>
-      <div class="stat-val" id="est-date">—</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Bloque actual</div>
-      <div class="stat-val gold"><span class="live-dot"></span><span id="block-num">—</span></div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Bloques restantes</div>
-      <div class="stat-val gold" id="blocks-left">—</div>
-    </div>
+    <div class="stat"><div class="stat-label">Bloque objetivo</div><div class="stat-val accent">#1,050,000</div></div>
+    <div class="stat"><div class="stat-label">Fecha estimada</div><div class="stat-val" id="est-date">—</div></div>
+    <div class="stat"><div class="stat-label">Bloque actual</div><div class="stat-val accent"><span class="live-dot"></span><span id="block-num">—</span></div></div>
+    <div class="stat"><div class="stat-label">Bloques restantes</div><div class="stat-val accent2" id="blocks-left">—</div></div>
   </div>
-
   <div class="progress-wrap">
-    <div class="prog-meta">
-      <span>Último halving · Abr 2024</span>
-      <span class="pct" id="pct-label">0%</span>
-    </div>
+    <div class="prog-meta"><span>Último halving · Abr 2024</span><span id="pct-label" style="color:var(--accent,#F7931A)">0%</span></div>
     <div class="bar"><div class="bar-fill" id="bar" style="width:0%"></div></div>
-    <div class="prog-meta-bot">
-      <span></span>
-      <span>Próximo halving ≈ 2028</span>
-    </div>
+    <div class="prog-meta-bot"><span></span><span>Próximo halving ≈ 2028</span></div>
   </div>
-
   <p class="footer">⛏ Bloque cada ~10 min · 210,000 bloques por ciclo</p>
   <p class="src" id="src">Cargando bloque en vivo...</p>
 </div>
 
 <script>
-  const cv = document.getElementById('bg');
-  const cx = cv.getContext('2d');
-  let stars = [];
-  function resize() {
-    cv.width = window.innerWidth;
-    cv.height = window.innerHeight;
-    stars = Array.from({length: 100}, () => ({
-      x: Math.random() * cv.width,
-      y: Math.random() * cv.height,
-      r: Math.random() * 1.1 + 0.2,
-      a: Math.random() * 0.5 + 0.08,
-      sp: Math.random() * 0.004 + 0.001,
-      t: Math.random() * Math.PI * 2
-    }));
+const ns = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(ns, tag);
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function svgText(content, attrs, parent) {
+  const e = document.createElementNS(ns, 'text');
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  e.textContent = content;
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+// ── TEMAS POR FECHA ──
+const THEMES = [
+  {
+    name: 'genesis', label: null,
+    from: [1,1], to: [1,3],
+    accent: '#F7931A', accent2: '#F7931A',
+    glow: 'rgba(247,147,26,0.5)',
+    btcBg: '#F7931A',
+    barFill: 'linear-gradient(90deg,#7a4500,#F7931A)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(247,147,26,0.5),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#F7931A,transparent)',
+    bgColors: ['w'],
+    flags: '₿₿₿₿₿',
+    badge: '🟠 Génesis Block · 3 Ene 2009',
+    badgeBg: '#7a4500', badgeColor: '#F7931A', badgeBorder: '#F7931A',
+    msg: '🎂 Hoy hace años Satoshi minó el bloque génesis y nació Bitcoin.<br>Happy Birthday BTC! 🟠',
+    msgColor: '#c87000',
+    sideEmojisL: ['₿','🟠','⛏','💎','🔑','🌐','🚀'],
+    sideEmojisR: ['📦','🔐','💡','⚡','🛸','🌕','₿'],
+    ropeColor: '#3a2000', flagColors: ['#F7931A','#c87000','#ff9900']
+  },
+  {
+    name: 'ano_nuevo', label: null,
+    from: [1,1], to: [1,2],
+    accent: '#FFD700', accent2: '#fff',
+    glow: 'rgba(255,215,0,0.5)',
+    btcBg: '#b8860b',
+    barFill: 'linear-gradient(90deg,#b8860b,#FFD700,#fff)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(255,215,0,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#FFD700,#fff,transparent)',
+    bgColors: ['w','g','b'],
+    flags: '🥂🎆🎉🎆🥂',
+    badge: '🎆 ¡Feliz Año Nuevo!',
+    badgeBg: '#1a1a00', badgeColor: '#FFD700', badgeBorder: '#FFD700',
+    msg: '🥂 Nuevo año, mismo Bitcoin. ¡Que el 2028 llegue rápido!<br>¡Feliz Año Nuevo! 🎆',
+    msgColor: '#c8a000',
+    sideEmojisL: ['🎆','✨','🥂','🌟','🎉','💫','🎊'],
+    sideEmojisR: ['🎇','⭐','🍾','✨','🎊','🌟','🎆'],
+    ropeColor: '#3a3a00', flagColors: ['#FFD700','#fff','#c8a000']
+  },
+  {
+    name: 'san_valentin',
+    from: [2,12], to: [2,15],
+    accent: '#ff4488', accent2: '#ff88aa',
+    glow: 'rgba(255,68,136,0.5)',
+    btcBg: '#cc0044',
+    barFill: 'linear-gradient(90deg,#880022,#ff4488,#ffaacc)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(255,68,136,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#ff4488,#ffaacc,transparent)',
+    bgColors: ['r','p'],
+    flags: '❤️💕❤️💕❤️',
+    badge: '💕 San Valentín · 14 Feb',
+    badgeBg: '#330011', badgeColor: '#ff4488', badgeBorder: '#ff4488',
+    msg: '❤️ El amor es eterno, igual que Bitcoin.<br>¡Feliz San Valentín! 💕',
+    msgColor: '#cc4488',
+    sideEmojisL: ['❤️','💕','🌹','💖','💗','🌸','❤️'],
+    sideEmojisR: ['💘','💝','🌷','💓','💞','🌺','💕'],
+    ropeColor: '#3a0011', flagColors: ['#ff4488','#ffaacc','#cc0044']
+  },
+  {
+    name: 'san_patricio',
+    from: [3,15], to: [3,18],
+    accent: '#00cc44', accent2: '#88ff44',
+    glow: 'rgba(0,200,68,0.5)',
+    btcBg: '#006622',
+    barFill: 'linear-gradient(90deg,#004411,#00cc44,#88ff44)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(0,200,68,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#00cc44,#88ff44,transparent)',
+    bgColors: ['g'],
+    flags: '🍀☘️🍀☘️🍀',
+    badge: '☘️ St. Patrick\'s Day · 17 Mar',
+    badgeBg: '#001a08', badgeColor: '#00cc44', badgeBorder: '#00cc44',
+    msg: '🍀 ¡Suerte irlandesa para el próximo halving!<br>May your Bitcoin be forever green ☘️',
+    msgColor: '#00aa44',
+    sideEmojisL: ['☘️','🍀','🎩','🌿','💚','🌱','☘️'],
+    sideEmojisR: ['🍺','🌈','☘️','💚','🎸','🍀','🌿'],
+    ropeColor: '#003311', flagColors: ['#00cc44','#88ff44','#006622']
+  },
+  {
+    name: 'dia_inocentes',
+    from: [4,1], to: [4,2],
+    accent: '#ff6600', accent2: '#ffcc00',
+    glow: 'rgba(255,102,0,0.5)',
+    btcBg: '#cc4400',
+    barFill: 'linear-gradient(90deg,#cc4400,#ff6600,#ffcc00)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(255,102,0,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#ff6600,#ffcc00,transparent)',
+    bgColors: ['o'],
+    flags: '🃏😂🃏😂🃏',
+    badge: '😂 Día de los Inocentes · 1 Abr',
+    badgeBg: '#1a0800', badgeColor: '#ff6600', badgeBorder: '#ff6600',
+    msg: '😂 ¿Ya llegó el halving? NO, era broma.<br>Aún faltan bloques... ¡Inocente! 🃏',
+    msgColor: '#cc6600',
+    sideEmojisL: ['😂','🃏','🎭','😜','🤣','🎪','😂'],
+    sideEmojisR: ['🃏','🤡','😆','🎭','😝','🃏','🎉'],
+    ropeColor: '#3a1a00', flagColors: ['#ff6600','#ffcc00','#cc4400']
+  },
+  {
+    name: 'pizza_day',
+    from: [5,20], to: [5,23],
+    accent: '#ff6600', accent2: '#ffcc00',
+    glow: 'rgba(255,102,0,0.5)',
+    btcBg: '#cc3300',
+    barFill: 'linear-gradient(90deg,#8b0000,#ff6600,#ffcc00)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(255,102,0,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#ff6600,#ffcc00,transparent)',
+    bgColors: ['o'],
+    flags: '🍕₿🍕₿🍕',
+    badge: '🍕 Bitcoin Pizza Day · 22 May',
+    badgeBg: '#1a0800', badgeColor: '#ff6600', badgeBorder: '#ff6600',
+    msg: '🍕 El 22 May 2010, Laszlo pagó 10,000 BTC por 2 pizzas.<br>Esas pizzas hoy valen... mejor no calcular 😅',
+    msgColor: '#cc6600',
+    sideEmojisL: ['🍕','₿','🍕','🔥','🍕','₿','🍕'],
+    sideEmojisR: ['🍕','💸','🍕','😅','🍕','💎','🍕'],
+    ropeColor: '#3a1000', flagColors: ['#ff6600','#cc3300','#ffcc00']
+  },
+  {
+    name: 'glorias_navales',
+    from: [5,19], to: [5,22],
+    accent: '#003f8a', accent2: '#c8102e',
+    glow: 'rgba(0,63,138,0.5)',
+    btcBg: '#003f8a',
+    barFill: 'linear-gradient(90deg,#001a3a,#003f8a,#c8102e)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(0,63,138,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#003f8a,#c8102e,transparent)',
+    bgColors: ['b','r'],
+    flags: '🇨🇱⚓🇨🇱⚓🇨🇱',
+    badge: '⚓ Glorias Navales · 21 May',
+    badgeBg: '#001020', badgeColor: '#4488ff', badgeBorder: '#003f8a',
+    msg: '⚓ En honor al Combate Naval de Iquique.<br>¡Viva Chile! La armada y Bitcoin: descentralizados 🇨🇱',
+    msgColor: '#4488cc',
+    sideEmojisL: ['🇨🇱','⚓','🌊','⭐','🚢','🇨🇱','⚓'],
+    sideEmojisR: ['⚓','🌊','🇨🇱','⭐','🚢','⚓','🌊'],
+    ropeColor: '#001a3a', flagColors: ['#003f8a','#c8102e','#fff']
+  },
+  {
+    name: 'dia_tierra',
+    from: [4,20], to: [4,23],
+    accent: '#22aa44', accent2: '#2299ff',
+    glow: 'rgba(34,170,68,0.5)',
+    btcBg: '#116622',
+    barFill: 'linear-gradient(90deg,#005511,#22aa44,#2299ff)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(34,170,68,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#22aa44,#2299ff,transparent)',
+    bgColors: ['g','b'],
+    flags: '🌍🌿🌍🌿🌍',
+    badge: '🌍 Día de la Tierra · 22 Abr',
+    badgeBg: '#001a08', badgeColor: '#22aa44', badgeBorder: '#22aa44',
+    msg: '🌿 La Tierra merece hodlers, no contaminadores.<br>¡Mina verde, hodlea fuerte! 🌍',
+    msgColor: '#22aa44',
+    sideEmojisL: ['🌍','🌿','🌱','🌳','♻️','🌊','🌍'],
+    sideEmojisR: ['🌿','🌺','🌻','♻️','🌊','🌱','🌍'],
+    ropeColor: '#003311', flagColors: ['#22aa44','#2299ff','#116622']
+  },
+  {
+    name: 'dia_trabajo',
+    from: [4,29], to: [5,2],
+    accent: '#cc0000', accent2: '#ff4444',
+    glow: 'rgba(200,0,0,0.5)',
+    btcBg: '#990000',
+    barFill: 'linear-gradient(90deg,#660000,#cc0000,#ff4444)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(200,0,0,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#cc0000,#ff4444,transparent)',
+    bgColors: ['r'],
+    flags: '✊💪✊💪✊',
+    badge: '✊ Día del Trabajo · 1 May',
+    badgeBg: '#1a0000', badgeColor: '#ff4444', badgeBorder: '#cc0000',
+    msg: '✊ Los mineros de Bitcoin también son trabajadores.<br>¡Feliz Día del Trabajo! 💪',
+    msgColor: '#cc4444',
+    sideEmojisL: ['✊','⚒️','💪','🔧','✊','⚙️','💪'],
+    sideEmojisR: ['⚒️','🔨','✊','💪','🔧','⚙️','✊'],
+    ropeColor: '#3a0000', flagColors: ['#cc0000','#ff4444','#990000']
+  },
+  {
+    name: 'cuatro_julio',
+    from: [7,2], to: [7,5],
+    accent: '#3355ff', accent2: '#ff3333',
+    glow: 'rgba(51,85,255,0.5)',
+    btcBg: '#cc0000',
+    barFill: 'linear-gradient(90deg,#cc0000,#fff,#3355ff)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(51,85,255,0.5),rgba(255,51,51,0.5),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#cc0000,#fff,#3355ff,transparent)',
+    bgColors: ['b','r','w'],
+    flags: '🇺🇸🎆🇺🇸🎆🇺🇸',
+    badge: '🎆 Independence Day · 4 Jul',
+    badgeBg: '#000820', badgeColor: '#6688ff', badgeBorder: '#3355ff',
+    msg: '🇺🇸 Land of the free, home of the Bitcoin.<br>Happy 4th of July! 🎆',
+    msgColor: '#6688cc',
+    sideEmojisL: ['🇺🇸','🎆','⭐','🦅','🎇','🇺🇸','🎆'],
+    sideEmojisR: ['🎆','🦅','⭐','🎇','🇺🇸','🎆','⭐'],
+    ropeColor: '#001a3a', flagColors: ['#cc0000','#fff','#3355ff']
+  },
+  {
+    name: 'fiestas_patrias',
+    from: [9,15], to: [9,20],
+    accent: '#D52B1E', accent2: '#0039A6',
+    glow: 'rgba(213,43,30,0.5)',
+    btcBg: '#D52B1E',
+    barFill: 'linear-gradient(90deg,#6b0000,#D52B1E,#0039A6)',
+    barGrad: 'linear-gradient(90deg,#D52B1E,#fff 50%,#0039A6)',
+    cardGrad: 'linear-gradient(90deg,transparent,#D52B1E,#fff,#0039A6,transparent)',
+    bgColors: ['r','b','w'],
+    flags: '🇨🇱🇨🇱🇨🇱🇨🇱🇨🇱',
+    badge: '🎉 Fiestas Patrias · 18 Sept',
+    badgeBg: '#1a0000', badgeColor: '#ff4444', badgeBorder: '#D52B1E',
+    msg: '🥩 Mientras el asado humea y la cueca suena,<br>Bitcoin sigue minando — ¡Viva Chile! 🇨🇱',
+    msgColor: '#c8a000',
+    sideEmojisL: ['🥩','🎸','⭐','🌟','🎊','🍷','🎵'],
+    sideEmojisR: ['🎉','🌶️','🎶','💫','🥂','🌟','🇨🇱'],
+    ropeColor: '#4a2800', flagColors: ['#D52B1E','#fff','#0039A6']
+  },
+  {
+    name: 'halloween',
+    from: [10,28], to: [11,1],
+    accent: '#ff6600', accent2: '#9900cc',
+    glow: 'rgba(255,102,0,0.6)',
+    btcBg: '#cc4400',
+    barFill: 'linear-gradient(90deg,#330033,#ff6600,#9900cc)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(255,102,0,0.6),rgba(153,0,204,0.4),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#ff6600,#9900cc,transparent)',
+    bgColors: ['o','p'],
+    flags: '🎃👻🎃👻🎃',
+    badge: '🎃 Halloween · 31 Oct',
+    badgeBg: '#1a0800', badgeColor: '#ff6600', badgeBorder: '#ff6600',
+    msg: '👻 Trick or treat — ¡dame Bitcoin o te mando un rug pull!<br>Happy Halloween! 🎃',
+    msgColor: '#cc6600',
+    sideEmojisL: ['🎃','👻','🕷️','🦇','🕸️','💀','🎃'],
+    sideEmojisR: ['👻','🕯️','🦇','🕷️','💀','🎃','👻'],
+    ropeColor: '#2a1500', flagColors: ['#ff6600','#9900cc','#cc4400']
+  },
+  {
+    name: 'whitepaper',
+    from: [10,29], to: [11,2],
+    accent: '#F7931A', accent2: '#fff',
+    glow: 'rgba(247,147,26,0.5)',
+    btcBg: '#c87000',
+    barFill: 'linear-gradient(90deg,#7a4500,#F7931A,#fff)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(247,147,26,0.5),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#F7931A,#fff,transparent)',
+    bgColors: ['w','o'],
+    flags: '📄₿📄₿📄',
+    badge: '📄 Bitcoin Whitepaper · 31 Oct 2008',
+    badgeBg: '#1a0c00', badgeColor: '#F7931A', badgeBorder: '#F7931A',
+    msg: '📄 Hace años Satoshi publicó el whitepaper que cambió todo.<br>"A Peer-to-Peer Electronic Cash System" 🟠',
+    msgColor: '#c87000',
+    sideEmojisL: ['📄','₿','🔐','💡','⛓️','📜','🔑'],
+    sideEmojisR: ['₿','📜','🔑','⚡','💡','🔐','📄'],
+    ropeColor: '#3a2000', flagColors: ['#F7931A','#c87000','#fff']
+  },
+  {
+    name: 'todos_santos',
+    from: [10,30], to: [11,2],
+    accent: '#cc88ff', accent2: '#ffaa00',
+    glow: 'rgba(204,136,255,0.4)',
+    btcBg: '#663399',
+    barFill: 'linear-gradient(90deg,#330066,#cc88ff,#ffaa00)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(204,136,255,0.5),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#cc88ff,#ffaa00,transparent)',
+    bgColors: ['p'],
+    flags: '🕯️⭐🕯️⭐🕯️',
+    badge: '🕯️ Día de Todos los Santos · 1 Nov',
+    badgeBg: '#110022', badgeColor: '#cc88ff', badgeBorder: '#663399',
+    msg: '🕯️ Recordando a quienes nos enseñaron el valor del ahorro.<br>Hoy ahorraríamos en Bitcoin 🙏',
+    msgColor: '#aa66cc',
+    sideEmojisL: ['🕯️','🌹','⭐','🙏','🌸','🕯️','⭐'],
+    sideEmojisR: ['🌹','🙏','🕯️','⭐','🌸','🌹','🕯️'],
+    ropeColor: '#220033', flagColors: ['#cc88ff','#663399','#ffaa00']
+  },
+  {
+    name: 'navidad',
+    from: [12,22], to: [12,26],
+    accent: '#cc0000', accent2: '#00aa44',
+    glow: 'rgba(200,0,0,0.5)',
+    btcBg: '#cc0000',
+    barFill: 'linear-gradient(90deg,#660000,#cc0000,#00aa44)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(200,0,0,0.5),rgba(0,170,68,0.5),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#cc0000,#00aa44,transparent)',
+    bgColors: ['r','g','w'],
+    flags: '🎄⭐🎄⭐🎄',
+    badge: '🎄 Navidad · 25 Dic',
+    badgeBg: '#1a0000', badgeColor: '#ff4444', badgeBorder: '#cc0000',
+    msg: '🎁 Esta Navidad pide Bitcoin bajo el árbol.<br>¡Feliz Navidad! 🎄⭐',
+    msgColor: '#cc4444',
+    sideEmojisL: ['🎄','⭐','🎁','🦌','❄️','🎅','🎄'],
+    sideEmojisR: ['⭐','🎁','❄️','🎄','🦌','⭐','🎅'],
+    ropeColor: '#3a0000', flagColors: ['#cc0000','#00aa44','#fff']
+  },
+  {
+    name: 'nochevieja',
+    from: [12,29], to: [1,1],
+    accent: '#FFD700', accent2: '#fff',
+    glow: 'rgba(255,215,0,0.5)',
+    btcBg: '#b8860b',
+    barFill: 'linear-gradient(90deg,#b8860b,#FFD700,#fff)',
+    barGrad: 'linear-gradient(90deg,transparent,rgba(255,215,0,0.6),transparent)',
+    cardGrad: 'linear-gradient(90deg,transparent,#FFD700,#fff,transparent)',
+    bgColors: ['g','w'],
+    flags: '🥂🎇🥂🎇🥂',
+    badge: '🎇 Nochevieja · 31 Dic',
+    badgeBg: '#1a1a00', badgeColor: '#FFD700', badgeBorder: '#FFD700',
+    msg: '🥂 Último bloque del año... o casi.<br>¡Que el próximo año nos traiga el halving más cerca! 🎆',
+    msgColor: '#c8a000',
+    sideEmojisL: ['🥂','🎆','✨','🍾','💫','🎇','🌟'],
+    sideEmojisR: ['🎇','⭐','🥂','✨','🎆','💫','🍾'],
+    ropeColor: '#3a3a00', flagColors: ['#FFD700','#fff','#c8a000']
   }
-  function drawStars() {
-    cx.clearRect(0, 0, cv.width, cv.height);
-    const now = Date.now() / 1000;
-    stars.forEach(s => {
-      const alpha = s.a * (0.55 + 0.45 * Math.sin(now * s.sp * 10 + s.t));
-      cx.beginPath();
-      cx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      cx.fillStyle = `rgba(255,255,255,${alpha})`;
-      cx.fill();
-    });
-    requestAnimationFrame(drawStars);
+];
+
+// ── DEFAULT THEME ──
+const DEFAULT = {
+  accent: '#F7931A', accent2: '#F7931A',
+  glow: 'rgba(247,147,26,0.4)',
+  btcBg: '#F7931A',
+  barFill: 'linear-gradient(90deg,#7a4500,#F7931A)',
+  barGrad: 'linear-gradient(90deg,transparent,rgba(247,147,26,0.4),transparent)',
+  cardGrad: 'linear-gradient(90deg,transparent,#F7931A,transparent)',
+  bgColors: ['w'],
+  sideEmojisL: ['₿','⛏','💎','🔑','🌐','🚀','₿'],
+  sideEmojisR: ['📦','🔐','💡','⚡','🛸','🌕','₿'],
+  ropeColor: '#3a2000',
+  flagColors: ['#F7931A','#c87000','#ff9900']
+};
+
+function getTheme() {
+  const now = new Date();
+  const m = now.getMonth()+1, d = now.getDate();
+  for(const t of THEMES) {
+    const [fm,fd] = t.from, [tm,td] = t.to;
+    let match = false;
+    if(fm===tm) { match = m===fm && d>=fd && d<=td; }
+    else if(fm<tm) { match = (m===fm && d>=fd) || (m===tm && d<=td) || (m>fm && m<tm); }
+    else { match = (m===fm && d>=fd) || (m===tm && d<=td) || m>fm || m<tm; }
+    if(match) return t;
   }
-  window.addEventListener('resize', resize);
-  resize(); drawStars();
+  return null;
+}
 
-  const TARGET_BLOCK = 1050000;
-  const LAST_HALVING_BLOCK = 840000;
-  const CYCLE_BLOCKS = 210000;
-  const MS_PER_BLOCK = 10 * 60 * 1000;
-  const LAST_HALVING_DATE = new Date('2024-04-20T00:00:00Z');
+function applyTheme(t) {
+  const theme = t || DEFAULT;
+  const root = document.documentElement;
+  root.style.setProperty('--accent', theme.accent);
+  root.style.setProperty('--accent2', theme.accent2||theme.accent);
+  root.style.setProperty('--glow', theme.glow);
+  root.style.setProperty('--bar-fill', theme.barFill);
+  root.style.setProperty('--bar-gradient', theme.barGrad);
+  root.style.setProperty('--accent-gradient', theme.cardGrad);
+  document.getElementById('btc-circle').style.background = theme.btcBg;
 
-  let targetTime = null;
+  if(t && t.flags) {
+    const fr = document.getElementById('flags-row');
+    fr.textContent = t.flags;
+    fr.classList.add('active');
+  }
+  if(t && t.badge) {
+    const tb = document.getElementById('theme-badge');
+    tb.textContent = t.badge;
+    tb.style.background = t.badgeBg||'#1a0800';
+    tb.style.color = t.badgeColor||t.accent;
+    tb.style.borderColor = t.badgeBorder||t.accent;
+    tb.classList.add('active');
+  }
+  if(t && t.msg) {
+    const sm = document.getElementById('special-msg');
+    sm.innerHTML = t.msg;
+    sm.style.color = t.msgColor||'#c8a000';
+    sm.classList.add('active');
+  }
+  buildDecorations(theme);
+}
 
-  function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+function buildDecorations(theme) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const fc = theme.flagColors || ['#F7931A','#c87000','#ff9900'];
+  const rc = theme.ropeColor || '#3a2000';
 
-  function tick() {
-    if (!targetTime) return;
-    const diff = targetTime - Date.now();
-    if (diff <= 0) {
-      ['d','h','m','s'].forEach(id => document.getElementById(id).textContent = '00');
-      return;
+  // ── GUIRNALDA SUPERIOR ──
+  const gt = document.getElementById('garland-top');
+  gt.innerHTML = '';
+  gt.setAttribute('viewBox',`0 0 ${W} 65`);
+  gt.setAttribute('width', W);
+  const segs = 24;
+  let ropeD = `M 0 12`;
+  for(let i=1;i<=segs;i++){
+    const x=(W/segs)*i, y=12+22*Math.abs(Math.sin(i*Math.PI/segs));
+    ropeD+=` L ${x} ${y}`;
+  }
+  svgEl('path',{d:ropeD,stroke:rc,'stroke-width':'1.5',fill:'none'},gt);
+  for(let i=0;i<=segs;i++){
+    const x=(W/segs)*i, y=12+22*Math.abs(Math.sin(i*Math.PI/segs));
+    if(i%2===0){
+      const col=fc[Math.floor(i/2)%fc.length];
+      svgEl('line',{x1:x,y1:y,x2:x,y2:y+4,stroke:rc,'stroke-width':'1'},gt);
+      svgEl('rect',{x:x-8,y:y+4,width:16,height:20,fill:col,rx:2,opacity:'0.92'},gt);
+      if(col==='#fff') svgEl('rect',{x:x-8,y:y+4,width:16,height:20,fill:'none',stroke:'#aaa','stroke-width':'0.5',rx:2},gt);
+    } else {
+      svgEl('circle',{cx:x,cy:y+7,r:7,fill:fc[i%fc.length],opacity:'0.85'},gt);
+      svgEl('rect',{x:x-2,y:y,width:4,height:7,fill:rc,rx:1},gt);
     }
-    document.getElementById('d').textContent = Math.floor(diff / 86400000);
-    document.getElementById('h').textContent = pad((diff % 86400000) / 3600000);
-    document.getElementById('m').textContent = pad((diff % 3600000) / 60000);
-    document.getElementById('s').textContent = pad((diff % 60000) / 1000);
   }
 
-  function applyBlock(block, label) {
-    const blocksLeft = TARGET_BLOCK - block;
-    targetTime = Date.now() + blocksLeft * MS_PER_BLOCK;
-    const estDate = new Date(targetTime);
-    document.getElementById('est-date').textContent =
-      estDate.toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
-    document.getElementById('block-num').textContent = '#' + block.toLocaleString('es-CL');
-    document.getElementById('blocks-left').textContent = blocksLeft.toLocaleString('es-CL');
-    const pct = Math.min(100, ((block - LAST_HALVING_BLOCK) / CYCLE_BLOCKS * 100));
-    document.getElementById('bar').style.width = pct.toFixed(2) + '%';
-    document.getElementById('pct-label').textContent = pct.toFixed(1) + '%';
-    const src = document.getElementById('src');
-    src.textContent = label;
-    src.className = label.startsWith('●') ? 'src live' : 'src';
+  // ── PANEL IZQUIERDO ──
+  const dl = document.getElementById('deco-left');
+  dl.innerHTML = '';
+  dl.setAttribute('viewBox',`0 0 90 ${H}`);
+  dl.setAttribute('height', H);
+  const vsegs=14;
+  let lD=`M 45 0`;
+  for(let i=1;i<=vsegs;i++){
+    const y=(H/vsegs)*i, x=45+18*Math.sin(i*Math.PI/4);
+    lD+=` L ${x} ${y}`;
   }
-
-  async function fetchBlock() {
-    try {
-      const r = await fetch('https://blockchain.info/q/getblockcount', { cache: 'no-store' });
-      if (!r.ok) throw new Error();
-      const b = parseInt(await r.text());
-      if (isNaN(b)) throw new Error();
-      applyBlock(b, '● Bloque en vivo · blockchain.info');
-      return;
-    } catch {}
-    try {
-      const r = await fetch('https://mempool.space/api/blocks/tip/height', { cache: 'no-store' });
-      if (!r.ok) throw new Error();
-      const b = parseInt(await r.text());
-      if (isNaN(b)) throw new Error();
-      applyBlock(b, '● Bloque en vivo · mempool.space');
-      return;
-    } catch {}
-    const est = LAST_HALVING_BLOCK + Math.floor((Date.now() - LAST_HALVING_DATE) / MS_PER_BLOCK);
-    applyBlock(est, 'Bloque estimado · sin conexión API');
+  svgEl('path',{d:lD,stroke:rc,'stroke-width':'1.5',fill:'none'},dl);
+  for(let i=0;i<=vsegs;i++){
+    const y=(H/vsegs)*i, x=45+18*Math.sin(i*Math.PI/4);
+    if(i%2===0){
+      const col=fc[i%fc.length];
+      svgEl('line',{x1:x,y1:y,x2:x,y2:y+4,stroke:rc,'stroke-width':'1'},dl);
+      svgEl('rect',{x:x-8,y:y+4,width:14,height:18,fill:col,rx:2,opacity:'0.88'},dl);
+    } else {
+      svgEl('circle',{cx:x,cy:y+7,r:6,fill:fc[(i+1)%fc.length],opacity:'0.8'},dl);
+    }
   }
+  const le = theme.sideEmojisL || DEFAULT.sideEmojisL;
+  le.forEach((e,i)=>{
+    const t=document.createElementNS(ns,'text');
+    t.setAttribute('x','6'); t.setAttribute('y', 80+i*78);
+    t.setAttribute('font-size','24'); t.setAttribute('opacity','0.75');
+    t.setAttribute('transform',`rotate(${i%2===0?-12:12},18,${80+i*78})`);
+    t.textContent=e; dl.appendChild(t);
+  });
 
-  fetchBlock();
-  setInterval(fetchBlock, 5 * 60 * 1000);
-  setInterval(tick, 1000);
+  // ── PANEL DERECHO ──
+  const dr = document.getElementById('deco-right');
+  dr.innerHTML = '';
+  dr.setAttribute('viewBox',`0 0 90 ${H}`);
+  dr.setAttribute('height', H);
+  let rD=`M 45 0`;
+  for(let i=1;i<=vsegs;i++){
+    const y=(H/vsegs)*i, x=45-18*Math.sin(i*Math.PI/4);
+    rD+=` L ${x} ${y}`;
+  }
+  svgEl('path',{d:rD,stroke:rc,'stroke-width':'1.5',fill:'none'},dr);
+  for(let i=0;i<=vsegs;i++){
+    const y=(H/vsegs)*i, x=45-18*Math.sin(i*Math.PI/4);
+    if(i%2===0){
+      const col=fc[(i+1)%fc.length];
+      svgEl('line',{x1:x,y1:y,x2:x,y2:y+4,stroke:rc,'stroke-width':'1'},dr);
+      svgEl('rect',{x:x-6,y:y+4,width:14,height:18,fill:col,rx:2,opacity:'0.88'},dr);
+    } else {
+      svgEl('circle',{cx:x,cy:y+7,r:6,fill:fc[i%fc.length],opacity:'0.8'},dr);
+    }
+  }
+  const re = theme.sideEmojisR || DEFAULT.sideEmojisR;
+  re.forEach((e,i)=>{
+    const t=document.createElementNS(ns,'text');
+    t.setAttribute('x','50'); t.setAttribute('y', 80+i*78);
+    t.setAttribute('font-size','24'); t.setAttribute('opacity','0.75');
+    t.setAttribute('transform',`rotate(${i%2===0?12:-12},62,${80+i*78})`);
+    t.textContent=e; dr.appendChild(t);
+  });
+}
+
+// ── STARFIELD ──
+const cv=document.getElementById('bg'), cx=cv.getContext('2d');
+let stars=[];
+function resize(){
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  const theme=getTheme()||DEFAULT;
+  const cols=theme.bgColors||['w'];
+  stars=Array.from({length:90},()=>{
+    const col=cols[Math.floor(Math.random()*cols.length)];
+    return {x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.2+0.3,a:Math.random()*0.5+0.1,sp:Math.random()*0.003+0.001,t:Math.random()*Math.PI*2,col};
+  });
+}
+function colToRgba(col,a){
+  const map={w:`rgba(255,255,255,${a})`,r:`rgba(213,43,30,${a*0.65})`,b:`rgba(0,57,166,${a*0.65})`,g:`rgba(0,170,68,${a*0.6})`,o:`rgba(255,102,0,${a*0.65})`,p:`rgba(153,0,204,${a*0.55})`};
+  return map[col]||`rgba(255,255,255,${a})`;
+}
+function drawStars(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  const now=Date.now()/1000;
+  stars.forEach(s=>{
+    const a=s.a*(0.55+0.45*Math.sin(now*s.sp*10+s.t));
+    cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    cx.fillStyle=colToRgba(s.col,a); cx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+
+// ── COUNTDOWN ──
+const TARGET_BLOCK=1050000,LAST_HALVING_BLOCK=840000,CYCLE_BLOCKS=210000,MS_PER_BLOCK=600000;
+const LAST_HALVING_DATE=new Date('2024-04-20T00:00:00Z');
+let targetTime=null;
+function pad(n){return String(Math.floor(n)).padStart(2,'0');}
+function tick(){
+  if(!targetTime)return;
+  const diff=targetTime-Date.now();
+  if(diff<=0){['d','h','m','s'].forEach(id=>document.getElementById(id).textContent='00');return;}
+  document.getElementById('d').textContent=Math.floor(diff/86400000);
+  document.getElementById('h').textContent=pad((diff%86400000)/3600000);
+  document.getElementById('m').textContent=pad((diff%3600000)/60000);
+  document.getElementById('s').textContent=pad((diff%60000)/1000);
+}
+function applyBlock(block,label){
+  const bl=TARGET_BLOCK-block;
+  targetTime=Date.now()+bl*MS_PER_BLOCK;
+  document.getElementById('est-date').textContent=new Date(targetTime).toLocaleDateString('es-CL',{month:'short',year:'numeric'});
+  document.getElementById('block-num').textContent='#'+block.toLocaleString('es-CL');
+  document.getElementById('blocks-left').textContent=bl.toLocaleString('es-CL');
+  const pct=Math.min(100,((block-LAST_HALVING_BLOCK)/CYCLE_BLOCKS*100));
+  document.getElementById('bar').style.width=pct.toFixed(2)+'%';
+  document.getElementById('pct-label').textContent=pct.toFixed(1)+'%';
+  document.getElementById('src').textContent=label;
+}
+async function fetchBlock(){
+  try{const r=await fetch('https://blockchain.info/q/getblockcount',{cache:'no-store'});if(!r.ok)throw 0;const b=parseInt(await r.text());if(isNaN(b))throw 0;applyBlock(b,'● Bloque en vivo · blockchain.info');return;}catch{}
+  try{const r=await fetch('https://mempool.space/api/blocks/tip/height',{cache:'no-store'});if(!r.ok)throw 0;const b=parseInt(await r.text());applyBlock(b,'● Bloque en vivo · mempool.space');return;}catch{}
+  const est=LAST_HALVING_BLOCK+Math.floor((Date.now()-LAST_HALVING_DATE)/MS_PER_BLOCK);
+  applyBlock(est,'Bloque estimado · sin conexión API');
+}
+
+// ── INIT ──
+window.addEventListener('resize',()=>{resize();buildDecorations(getTheme()||DEFAULT);});
+const activeTheme=getTheme();
+applyTheme(activeTheme);
+resize();
+drawStars();
+fetchBlock();
+setInterval(fetchBlock,5*60*1000);
+setInterval(tick,1000);
 </script>
 </body>
 </html>
